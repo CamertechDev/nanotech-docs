@@ -16,7 +16,22 @@ Le catalogue est sur [Fonctionnalités et valeur](./pour-le-dirigeant.md). Les p
 - [Compétences](./competences.md) — Admin et Membre, hors de Paramètres et de Compte ;
 - [Paramètres](./parametres.md) — console Admin ;
 - [Compte](./compte.md) — identité du membre ;
-- [Tâches](./taches.md) et [Mémoire](./memoire.md).
+- [Tâches](./taches.md), [Mémoire](./memoire.md), [Plugins](./plugins.md),
+  [Programmé](./programme.md).
+
+## Qui configure
+
+| Réglage | Qui | Où |
+|---|---|---|
+| Formats acceptés à l'import | Support | `/plateforme` → Formats. Un format décoché répond 415. |
+| Découpage (stratégie, taille, chevauchement) | Support | `/plateforme` → Découpage. L'Admin n'a pas ce formulaire. |
+| Racine d'un lecteur réseau | Support prépare le libellé ; Admin attache le sous-dossier | `/plateforme` → Partages, puis Paramètres → Départements |
+| Hôte et port d'une base | Support | `/plateforme` → Connexions. L'Admin ne saisit pas l'hôte. |
+| Visibilité à l'import (Personnel, Département, Organisation) | Celui qui dépose, dans la limite de son rôle | Bibliothèque |
+| Sources d'un vase | Le propriétaire du vase | Panneau Sources. Un vase n'ouvre aucun droit nouveau. |
+| Pièce jointe, image, dictée | Le membre, dans le chat direct | `/`. La dictée exige le paquet Speech, réglé côté Support → Voix. |
+| Compétence sous le composeur | Le membre | Sélecteur du chat. Le défaut se règle dans [Mémoire](./memoire.md). |
+| Garde-fous GPU | Operator (fenêtre, troncature) ; installation (5 appels / minute) | Console Operator. Pas Paramètres. |
 
 ## Statut : ✅ Confirmé pour ce qui est déjà en production Enterprise
 
@@ -136,6 +151,8 @@ Pas de bouton pièce jointe / image dans le chat du vase : on ajoute une **sourc
 - Transcription vocale locale si le paquet Speech est installé chez le client. Pas de
   Web Speech, pas d'Azure, pas de téléchargement de modèle à l'exécution.
 - Ligne « Question N jetons · Réponse M jetons » : **budget de fenêtre**, pas une facture.
+- Sélecteur **Compétence** sous le composeur : compétence par défaut, une autre, ou
+  **Aucune** pour cette question. Les [instructions](./memoire.md) restent appliquées.
 
 ### Chat du vase
 
@@ -145,6 +162,7 @@ Pas de bouton pièce jointe / image dans le chat du vase : on ajoute une **sourc
 - Épingler une réponse → note dans Studio.
 - Effacer la discussion : messages locaux seulement.
 - `POST /chat/stream` porte le `notebookId`.
+- Même sélecteur **Compétence** que le chat direct.
 
 Garde-fous GPU (identiques partout) : 5 appels modèle / minute / utilisateur (429 au-delà) ;
 texte coupé à 8 000 jetons extraits ; fenêtre 32 768.

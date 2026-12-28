@@ -4,15 +4,27 @@ sidebar_position: 15
 
 # Compte (membre)
 
-##  `/compte`, lecture seule
+## `/compte` : identité en lecture, préférences modifiables
 
 Menu du profil → **Compte**. Tout utilisateur connecté l'ouvre : Membre, Admin,
 responsable de département.
 
 L'écran dit qui est la personne. Il ne sert pas à changer le mot de passe, le rôle ou
-l'organisation. Pour cela, le texte de la page renvoie à l'administrateur.
+l'organisation. Pour cela, le texte de la page renvoie à l'administrateur. La langue
+et le thème se règlent ici.
 
 Vue d'ensemble : [Fonctionnalités et valeur](./pour-le-dirigeant.md).
+
+## Qui configure
+
+| Réglage | Qui | Où |
+|---|---|---|
+| Courriel, rôle, organisation, départements | Admin | Paramètres → Utilisateurs. Pas cet écran. |
+| Mot de passe | La personne, hors de `/compte` (activation ou récupération) | L'écran Compte ne le change pas. |
+| Langue de l'interface | Le compte lui-même | `/compte` → Préférences. Enregistrée, rechargée. |
+| Thème | Le compte, dans ce navigateur | `/compte` → Préférences. |
+| Langue par défaut de l'organisation | Admin | Paramètres → Langue |
+| Liste du département | Lecture seule pour le responsable | Onglet Département. Inviter reste dans Paramètres. |
 
 ## Valeur pour le dirigeant
 
@@ -35,11 +47,8 @@ Affiché pour tout le monde.
 | Rôle | Membre ou Admin |
 | Organisation | Nom du tenant |
 | Utilisateur | Nom affiché et courriel |
-| Langue | Français ou English, affiché à l'écran |
-| Thème | Défaut, RAMSES ou Noir, affiché à l'écran |
-
-Langue et thème ne sont pas enregistrés. Recharger la page les ramène à l'affichage
-initial. Aucune préférence n'est envoyée au serveur.
+| Langue | Choix enregistré sur le compte, appliqué sur les autres appareils |
+| Thème | Défaut, RAMSES ou Noir, gardé dans ce navigateur |
 
 ## Onglet Département
 
@@ -58,8 +67,8 @@ Un Membre n'a pas **Paramètres**.
 | Écran | Usage |
 |---|---|
 | [Compétences](./competences.md) | Découvrir un exemple, importer un fichier contrôlé, créer un brouillon avec RAMSES |
-| [Mémoire](./memoire.md) | Sa fiche seulement |
+| [Mémoire](./memoire.md) | Sa fiche et ses instructions seulement |
 | [Tâches](./taches.md) | Lancer, suivre, annuler ses tâches |
+| [Plugins](./plugins.md) | Relier son compte aux plugins installés par l'Admin |
+| [Programmé](./programme.md) | Page visible. Aucun horaire tant que le module n'est pas activé, et aucun horaire enregistrable ensuite |
 | [Calebasse, vase, chat](./fonctionnalites.md) | Questions, documents, livrables |
-
-**Plugins** n'est pas une fonction membre. La page `/plugins` est réservée à l'Admin.

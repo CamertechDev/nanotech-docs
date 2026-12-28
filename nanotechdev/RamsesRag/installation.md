@@ -9,13 +9,37 @@ Cette page suffit pour refaire l'installation sans assistance, à condition d'av
 dépôt privé et une VM Ubuntu 24.04 déjà joignable en SSH. Les commandes ci-dessous
 appellent les scripts. Elles ne les remplacent pas.
 
+Choisir d'abord l'architecture dans `architecture.md` :
+
+| Architecture | Quand | Profil |
+|---|---|---|
+| **1. Deux machines** | Production avec GPU | `external` |
+| **2.1 VM sans GPU en ligne** | Production cloud sans GPU | `ollama` |
+| **2.2 VM sans GPU en local** | Production poste, VM locale ou WSL2 | `ollama` |
+
 Si le client n'a qu'un serveur physique, créer d'abord les deux Ubuntu avec
-`proxmox.md`, puis revenir ici.
+`Inferences.md`, section **3. Proxmox**, puis revenir ici. Proxmox prépare
+l'architecture **1**. Le moteur de cette architecture est Ollama, section **1**
+de la même page.
+
+Les bases de recette TransQA ne s'installent pas avec cette page. Une machine
+de production porte seulement PostgreSQL produit.
+
+L'index documentaire est le même pour **1**, **2.1** et **2.2**. Défaut livré :
+`nomic-embed-text`, `vector(768)`, découpage `Recursive` 350/50. Si le corpus
+mélange l'anglais et le français, choisir le modèle d'embedding et la dimension
+dans Operator **avant** le premier document indexé. Voir `architecture.md`,
+section **Index documentaire**.
+
+Architecture **2.2** : les mêmes scripts se lancent depuis `deploy/compose/` du
+poste. Le chemin `/opt/nanoia` ci-dessous est celui d'une VM.
 
 ## Avant de partir
 
-1. Vérifier le moteur d'inférence : les modèles `INFERENCE_CHAT_MODEL` et
-   `EMBEDDING_MODEL` répondent déjà. Noter son IP interne.
+1. Architecture **1** : vérifier le moteur d'inférence. Les modèles
+   `INFERENCE_CHAT_MODEL` et `EMBEDDING_MODEL` répondent déjà. Noter son IP interne.
+   Architecture **2.1** ou **2.2** : pas de moteur distant. Les modèles seront
+   chargés sur la même machine, après le dépôt de la pile.
 2. Sur le poste de développement, produire la licence. La clé privée reste sur ce poste.
 
 ```bash
@@ -34,10 +58,13 @@ Ne pas copier `private.pem`.
 5. `NANOIA_LICENSE_FILE` : chemin absolu sur la VM, par exemple
    `/opt/nanoia/deploy/compose/licence.jwt`.
 6. `OPERATOR_SEED_EMAIL` : le courriel de l'installateur, pas celui de l'admin client.
-7. `PUBLIC_HOST` : IP publique ou nom que le navigateur ouvrira.
+7. `PUBLIC_HOST` : IP publique ou nom que le navigateur ouvrira. Architecture **2.2** : `localhost`.
 8. `TLS_MODE=internal` tant qu'il n'y a pas de nom de domaine.
-9. Profil d'inférence : le bloc `external` de `architecture.md`.
-10. `FORWARDED_KNOWN_NETWORK=172.16.0.0/12`.
+9. Profil d'inférence : le bloc de l'architecture retenue dans `architecture.md`
+   (`external` pour **1**, `ollama` pour **2.1** et **2.2**).
+10. `EMBEDDING_MODEL=nomic-embed-text`, sauf choix Operator déjà arrêté pour un
+    corpus bilingue. Ce choix se fait avant le premier index.
+11. `FORWARDED_KNOWN_NETWORK=172.16.0.0/12`.
 
 Contrôle local du fichier, sans démarrer la pile :
 
@@ -48,12 +75,14 @@ sudo docker compose --env-file .env -f compose.yml config --quiet
 
 ## Déposer la pile
 
-Scénario 3, depuis le poste de développement :
+Scénario 3, depuis le poste de développement. Architecture **1** :
 
 ```bash
 cd deploy/compose
 ./pack-offline.sh external
 ```
+
+Architecture **2.1** ou **2.2** : `./pack-offline.sh ollama`.
 
 Transférer l'archive, son SHA-256, `.env`, `licence.jwt` et `public.pem` par un canal
 privé (SCP, clé USB). Pas par courriel, pas dans un ticket.
@@ -72,6 +101,17 @@ Si Docker n'est pas déjà installé (la VM Terraform du labo l'installe au prem
 suivre le bloc « Installer Docker » de `deploy/compose/README.md`.
 
 `audit.sh` peut être lancé seul avant d'installer. `install.sh` le relance.
+
+Architecture **2.1** ou **2.2**, machine connectée, avant `install.sh` :
+
+```bash
+cd /opt/nanoia/deploy/compose
+sudo ./models.sh pull
+```
+
+En **2.2**, lancer `./models.sh pull` depuis `deploy/compose/` du poste.
+
+Ne pas lancer `models.sh` en architecture **1**.
 
 ## Lancer
 

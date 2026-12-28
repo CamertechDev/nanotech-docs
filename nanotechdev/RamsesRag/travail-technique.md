@@ -7,8 +7,8 @@ sidebar_position: 7
 ## Statut : ✅ Confirmé pour la pile Enterprise livrée (prompts 2, 13, 15, 16)
 
 Cette page décrit **comment RAMSES RAG traite un document**, de l'extraction jusqu'à la
-réponse. L'installation physique (deux VM, ports, Compose) reste dans
-[`architecture.md`](architecture.md). Ici : le pipeline applicatif, tel qu'il est
+réponse. L'installation physique (deux machines avec GPU, une machine sans GPU,
+ports, Compose) reste dans [`architecture.md`](architecture.md). Ici : le pipeline applicatif, tel qu'il est
 spécifié dans `docs/prompt-*` et `docs/entreprise/`.
 
 Périmètre : **ApiRag** et **BlazorWasmRag.Enterprise**. L'offre grand public (ApiPublic)
@@ -16,7 +16,7 @@ est [RAMSES IA](../RamsesIa/overview.md), pas cette page.
 
 ## Architecture applicative
 
-Deux machines, un seul index documentaire.
+Architecture **1** : deux machines, un seul index documentaire. Architecture **2** : le même index ; Ollama tourne alors sur l'hôte de l'application.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
   subgraph gpu [VM d'inférence]
     OLLAMA[Ollama]
   end
-  API -->|"embeddings nomic-embed-text"| OLLAMA
+  API -->|"embeddings, défaut nomic-embed-text"| OLLAMA
   API -->|"génération chat / Studio"| OLLAMA
 ```
 
@@ -50,7 +50,7 @@ Chaîne d'ingestion (prompts 13 et 21, puis 2) :
 Fichier → lecteur (signature réelle, pas seulement l'extension)
        → texte extrait
        → stratégie de chunking du tenant
-       → embedding (nomic-embed-text, 768 dimensions)
+       → embedding (défaut nomic-embed-text, 768 dimensions)
        → INSERT document_chunks (pgvector, index HNSW cosine)
 ```
 
@@ -94,12 +94,21 @@ Ce que le chunking actuel ne fait pas encore (R&D, `docs/entreprise/RD_CHUNKING.
 - recherche parent / enfant (petit chunk pour trouver, grand contexte pour répondre) ;
 - **reranking** (voir plus bas).
 
+Le découpage décide si un passage reste entier dans un extrait. Il ne traduit pas la
+question. Si le document est en anglais et la question en français, un autre découpage
+ne rattrape pas une recherche dont le vecteur ne rapproche pas ce passage.
+
+La campagne R&D du 22 décembre 2026 a mesuré le découpage, pas encore Hit@5 ni MRR.
+Aucune stratégie n'est adoptée ni rejetée pour la recherche. Le défaut reste
+`Recursive` 350/50.
+
 Procédure terrain : `docs/entreprise/CHUNKING-CHECK.MD` — une variable à la fois, même
 corpus, mêmes questions.
 
 ## Embeddings
 
-Le modèle d'embedding est **`nomic-embed-text`**, 768 dimensions, servi par Ollama.
+Le modèle d'embedding livré est **`nomic-embed-text`**, 768 dimensions, servi par Ollama.
+Operator peut en choisir un autre **avant** le premier document indexé.
 
 Chaque chunk devient un vecteur. La question aussi. On compare par **similarité cosinus**.
 Plus le score est proche de 1, plus les deux textes « pointent » dans la même direction
@@ -107,14 +116,36 @@ sémantique.
 
 Conséquences opérationnelles :
 
-- La colonne SQL est `vector(768)`. Changer de modèle **ou** de dimension après le premier
-  index est verrouillé : les anciens vecteurs ne seraient plus comparables.
+- La colonne SQL livrée est `vector(768)`. Tant que `document_chunks` est vide, Operator
+  peut poser `768` ou `1024` : la colonne et l'index HNSW sont alors recréés.
+- Changer de modèle **ou** de dimension après le premier index est verrouillé : les
+  anciens vecteurs ne seraient plus comparables. Il faut vider l'index, puis réindexer.
 - Un moteur d'embeddings injoignable à l'import renvoie **503** lisible, pas un 500.
 - Seul le **texte libre** est vectorisé. Données chiffrées, colonnes structurées, formules
   Excel : hors index (prompt 19 / SqlAgent, non livré).
+- Les préfixes `search_document:` et `search_query:` de `nomic-embed-text` ne sont pas
+  envoyés. C'est l'axe R&D **A0**, non mesuré.
 
 Seuil de similarité côté vase : environ **0.55** (point de départ pour ce modèle, pas une
 mesure marketing).
+
+### Documents et questions dans deux langues
+
+Un client peut indexer une fiche constructeur en anglais et poser la question en
+français. C'est l'axe R&D **A8**. Le corpus C14 contient la section
+`## Safety interlock (English extract)`. Le banc prévoit deux questions cross-lingues.
+Dans les mesures du 23 décembre 2026, Hit@5 FR et Hit@5 FR↔EN restent **à mesurer**
+pour `nomic-embed-text` et pour les candidats.
+
+| Famille | Exemples | Dimension | Effet sur `pgvector` |
+|---|---|---|---|
+| Défaut livré | `nomic-embed-text` | 768 | Aucun |
+| Candidat sans changement de dimension | `granite-embedding:278m`, `nomic-embed-text-v2-moe` | 768 | Aucun, si choisi avant le premier index |
+| Candidat 1024 | `bge-m3`, `snowflake-arctic-embed2` | 1024 | Colonne `vector(1024)` avant le premier index |
+
+Ces candidats ne sont pas le défaut d'une production. Ils se mesurent sur le même
+corpus, le même découpage, avec Hit@5, MRR et le score FR→EN. Le détail est dans
+`docs/entreprise/RD_CHUNKING.MD`.
 
 ## PostgreSQL + pgvector
 
@@ -123,8 +154,8 @@ Comptes, documents et vecteurs vivent dans **la même base**. Pas d'index vector
 | Objet | Rôle |
 |---|---|
 | `documents` | Métadonnées, texte source, visibilité (`owner_user_id`, `department_id`, tenant). |
-| `document_chunks` | Un chunk, son embedding, lien vers le document. |
-| Index HNSW | `vector_cosine_ops` sur `embedding`. |
+| `document_chunks` | Un chunk, son embedding, lien vers le document. Colonne livrée : `vector(768)`. |
+| Index HNSW | `vector_cosine_ops` sur `embedding`. Recréé si la dimension change avant le premier index. |
 | RLS | Chaque `SELECT` est filtré par `app.user_id` / `app.role` / départements. |
 
 Le rôle applicatif (`nanoia_app`) n'est pas le propriétaire de la base. Le DDL passe par un
@@ -143,7 +174,9 @@ Aujourd'hui : les *k* plus proches voisins cosinus, éventuellement coupés par 
 le prompt. Un re-classement était prévu en phase 4bis, hors des prompts exécutés.
 
 Conséquence QA : si la citation est mauvaise, on change d'abord le **chunking** et
-l'échantillon, on n'attend pas un reranker.
+l'échantillon, on n'attend pas un reranker. Si le document et la question ne sont
+pas dans la même langue, on vérifie aussi le modèle d'embedding : le découpage seul
+ne rapproche pas un passage anglais d'une question française.
 
 ## Décodage contraint (constrained decoding)
 
@@ -178,6 +211,7 @@ Le schéma garantit la forme. La validation serveur reste obligatoire après gé
 | Sujet | État |
 |---|---|
 | Reranking / hybrid search | Non livré |
+| Embedding multilingue FR/EN | Axe R&D A8. Hit@5 encore à mesurer. Défaut livré : `nomic-embed-text` 768 |
 | Cache sémantique des questions | V2, non implémenté |
 | SqlAgent / vues client | Prompt 19, hors campagne actuelle |
 | Claim licence `features` | Lu puis ignoré : Essentiel et Professionnel exposent les mêmes modules |

@@ -9,6 +9,19 @@ que l'employé réécrive la méthode à chaque question.
 
 Vue d'ensemble pour un dirigeant : [Fonctionnalités et valeur](./pour-le-dirigeant.md).
 
+## Qui configure
+
+| Réglage | Qui | Où |
+|---|---|---|
+| Créer, importer, activer une compétence personnelle | Admin ou Membre | `/competences` |
+| Publier une compétence d'organisation | Admin | Même page, groupe **Organisation** |
+| Compétence de réponse par défaut | Le membre, pour lui seul | `/memoire` → Instructions |
+| Retirer la compétence pour une question | Le membre | Sélecteur **Compétence : aucune** sous le composeur |
+| Joindre une compétence à une tâche | L'auteur de la tâche | `/taches`. Une compétence désactivée est refusée. |
+
+Paramètres ne contient pas cet écran. Un Admin ne réécrit pas la compétence personnelle
+d'un collègue.
+
 ## Valeur pour le dirigeant
 
 Une façon de travailler (un rapport court pour la direction, un contrôle de conformité, un

@@ -11,6 +11,18 @@ Une tâche est une question enregistrée, traitée plus tard en **un seul** pass
 
 Vue d'ensemble pour un dirigeant : [Fonctionnalités et valeur](./pour-le-dirigeant.md).
 
+## Qui configure
+
+| Réglage | Qui | Où |
+|---|---|---|
+| Lancer, suivre, annuler une tâche | L'auteur (Admin ou Membre) | `/taches` |
+| Moteur joignable et exécuteur `nanoia_worker` | Installation / exploitation | Sans eux, **Lancer** refuse. Ce n'est pas un écran Paramètres. |
+| Compétence jointe | L'auteur | Formulaire de la tâche. Voir [Compétences](./competences.md). |
+| Plafond d'un passage (120 s, un appel, pas d'outil) | Produit, non réglable par l'Admin | Serveur |
+
+**Programmé** n'est pas cette file. L'Admin l'active dans Paramètres ; la page membre
+n'enregistre encore aucun horaire. Voir [Programmé](./programme.md).
+
 ## Valeur pour le dirigeant
 
 L'employé n'a pas à rester devant le chat le temps de la réponse. Il lance, continue autre

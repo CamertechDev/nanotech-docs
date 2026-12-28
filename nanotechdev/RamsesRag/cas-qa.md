@@ -27,6 +27,10 @@ Cache sémantique, accusé obligatoire des politiques bloquantes, canvas graphiq
 mentale, persistance des claims `features`, SqlAgent, contexte statique, agents outillés.
 Prompts 26 à 31 : hors campagne tant que leur journal n'est pas `TERMINE`.
 
+Les recettes déjà écrites et encore absentes de cet index : sources de département
+(`USE-CASE-QA-SOURCES-DEPARTEMENT.md`, écarts E-1 à E-4) et mémoire & instructions
+(`USE-CASE-QA-MEMOIRE-INSTRUCTIONS.md`, INS-01 à INS-17).
+
 ## Écarts connus (ne pas ouvrir d'anomalie)
 
 | Écart | Comportement actuel |
@@ -93,9 +97,11 @@ Protocole : `USE-CASE-QA-IMPORT-OFFICE.md`.
 Protocole : `USE-CASE-QA-CONSOLE-ADMIN.md`. Rôle `Admin` seulement. Membre et Support :
 refus **API**, pas seulement masquage UI.
 
-Surfaces : Utilisateurs, Départements, Sessions, Politiques, Contrat, Analytique.
-Service TI : impossible à renommer ou supprimer. Invitations : siège réservé, y compris
-codes en attente. Propriétaire : seul à nommer / rétrograder un Admin délégué.
+Surfaces décrites par la recette : Utilisateurs, Départements, Sessions, Politiques,
+Contrat, Analytique. L'écran ajoute Vue d'ensemble, Bases de données (ADM-33),
+Programmé, Connexions et Langue. Service TI : impossible à renommer ou supprimer.
+Invitations : siège réservé, y compris codes en attente. Propriétaire : seul à nommer /
+rétrograder un Admin délégué.
 
 ## Support (`/plateforme`)
 
