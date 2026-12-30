@@ -31,6 +31,19 @@ jobs:
 
       - run: npm ci
 
+      - name: Audit npm des dépendances
+        id: npm-audit
+        continue-on-error: true
+        run: npm audit --json > npm-audit.json
+
+      - name: Publier le rapport npm audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit.json
+          if-no-files-found: warn
+
       - name: Pull Vercel project settings
         run: npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
