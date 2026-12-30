@@ -45,6 +45,7 @@ const config = {
   },
 
   plugins: [
+    '@matfsw/docusaurus-plantuml-plugin',
     [
       '@docusaurus/plugin-content-docs',
       {

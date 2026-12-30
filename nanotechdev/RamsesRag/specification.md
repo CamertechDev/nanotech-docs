@@ -155,6 +155,102 @@ Ce dépôt est C# et Razor.
 - Composants de chat réutilisés depuis Shared.UI.
 - Le contenu Admin et Support est gardé par le rôle, pas seulement masqué à l’écran.
 
+### 4.5 Semantic Kernel
+
+#### Rôle dans RAMSES
+
+Semantic Kernel (SK) est le SDK open source de Microsoft qui relie les modèles d’IA, les prompts et le code applicatif. Dans RAMSES, il est utilisé côté serveur dans `Inference.Core`, principalement pour la génération : chat, prompts et sélection de fonctions. Les paquets utilisés sont `Microsoft.SemanticKernel` et `Microsoft.SemanticKernel.Connectors.Ollama` (connecteur signalé expérimental par SKEXP0070).
+
+Le navigateur appelle ApiRag; il n’appelle ni Semantic Kernel ni Ollama. ApiRag conserve la responsabilité de l’authentification, des autorisations, de la recherche documentaire et de la composition du contexte. Semantic Kernel reçoit ensuite le prompt construit par le serveur et orchestre l’appel au modèle.
+
+#### Place dans un pipeline RAG
+
+| Étape | Composant RAMSES | Semantic Kernel |
+|---|---|---|
+| 1. Ingestion | Extracteurs ApiRag | Hors SK |
+| 2. Découpage | Stratégies de chunking maison | Hors SK |
+| 3. Embeddings | `IEmbeddingGenerator` de Microsoft.Extensions.AI | Hors SK |
+| 4. Recherche | pgvector et RLS PostgreSQL | Hors SK |
+| 5. Génération | Chat, prompts et Studio JSON | Utilisé |
+
+Pour une question dans un vase, ApiRag retrouve les extraits autorisés selon la RLS, compose le prompt côté serveur, puis les services de `Inference.Core` le transmettent au modèle. Le navigateur ne contacte jamais directement Semantic Kernel ou Ollama.
+
+```plantuml title="Place de Semantic Kernel dans le pipeline RAG"
+@startuml
+left to right direction
+skinparam componentStyle rectangle
+
+rectangle "Navigateur WASM" as wasm
+rectangle "ApiRag" as api
+database "RAG / RLS\npgvector" as rag
+
+package "Inference.Core" {
+  component "IChatAiService\nOllamaChatAiService" as chat
+  component "IPromptAiService\nKernel et prompt" as prompt
+  component "IChatToolSelector\nFunction calling" as tools
+  component "IEmbeddingAiService\nMicrosoft.Extensions.AI" as embeddings
+}
+
+rectangle "Ollama" as ollama
+
+wasm --> api : HTTPS
+api --> rag : Recherche autorisée
+api --> chat : Chat
+api --> prompt : Prompt et Studio
+api --> tools : Sélection de fonctions
+api --> embeddings : Embeddings
+chat --> ollama : Complétion / streaming
+prompt --> ollama
+tools --> ollama : Function calling
+embeddings --> ollama
+@enduml
+```
+
+#### Fonctionnalités utilisées
+
+| Fonctionnalité | Usage dans RAMSES | État |
+|---|---|---|
+| Chat completion et `ChatHistory` | `OllamaChatAiService` construit l’historique des tours système, utilisateur et assistant; réponses synchrones et en streaming. | Utilisé |
+| Connecteur Ollama | `OllamaChatCompletionService` et `AddOllamaChatCompletion`. | Utilisé |
+| Kernel et modèles de prompt | `CreateFunctionFromPrompt` et variables de prompt, par exemple `{{$nom}}`. | Utilisé |
+| Plugins et function calling | Plugins de vues SQL déclarées; `FunctionChoiceBehavior.Auto(autoInvoke: false)`. | Utilisé |
+| Embeddings SK | L’adaptateur `ITextEmbeddingGenerationService` n’est pas retenu; embeddings via `IEmbeddingGenerator`. | Non retenu |
+| Mémoire / vector store SK | L’index documentaire reste pgvector sous RLS PostgreSQL. | Non retenu |
+| `TextChunker` | Le découpage utilise les stratégies maison `Recursive`, `FixedSize`, `MarkdownAware` et `Semantic`. | Non retenu |
+| Agent Framework | Les agents Knowledge, SQL et IoT ne sont pas livrés. | Non livré |
+
+#### Intégration dans `Inference.Core`
+
+`Inference.Core` expose des interfaces consommées par ApiRag. `OllamaChatAiService` gère les conversations et le streaming; `OllamaPromptAiService` crée un Kernel, enregistre le connecteur Ollama et construit les fonctions à partir des prompts. Le Studio s’appuie sur ce service pour produire du JSON contraint. Le sélecteur d’outils permet au modèle de choisir parmi les fonctions déclarées; l’application garde la maîtrise de leur invocation.
+
+Les embeddings passent par `IEmbeddingGenerator` de Microsoft.Extensions.AI et non par l’adaptateur Semantic Kernel. La recherche, le découpage, les extracteurs et le stockage vectoriel ne sont donc pas délégués à SK.
+
+#### Pourquoi Semantic Kernel plutôt que LangChain
+
+| Critère | LangChain | Semantic Kernel dans RAMSES |
+|---|---|---|
+| Langage et pile | Principalement Python et JavaScript; le support .NET communautaire n’est pas la pile retenue. | SDK .NET de Microsoft, cohérent avec l’application C# et Razor. |
+| Rôle dans RAMSES | Référence utile pour comparer les approches et les outils RAG. | Socle d’appel au modèle déjà intégré dans `Inference.Core`. |
+| Exploitation | Impliquerait un runtime Python supplémentaire à côté des services .NET. | Un seul processus .NET; les services s’injectent comme le reste de l’application. |
+| RAG documentaire | Offre des loaders, splitters et options de recherche. | Le RAG reste dans ApiRag; chunking, extracteurs et pgvector restent maison. |
+| Découpage | Sert de référence, notamment pour le découpage récursif hiérarchique. | `TextChunker` expérimental n’est pas retenu. |
+
+LangChain peut servir de référence comparative ou de banc d’essai, mais n’est pas une dépendance d’exécution du produit livré.
+
+#### Références
+
+- [Documentation Semantic Kernel (Microsoft Learn)](https://learn.microsoft.com/semantic-kernel/overview/)
+- [Introduction à Semantic Kernel](https://learn.microsoft.com/semantic-kernel/overview/)
+- [Comprendre le Kernel](https://learn.microsoft.com/semantic-kernel/concepts/kernel)
+- [Plugins](https://learn.microsoft.com/semantic-kernel/concepts/plugins/)
+- [Services de chat completion](https://learn.microsoft.com/semantic-kernel/concepts/ai-services/chat-completion/)
+- [Historique de chat](https://learn.microsoft.com/semantic-kernel/concepts/ai-services/chat-completion/chat-history)
+- [Function calling](https://learn.microsoft.com/semantic-kernel/concepts/ai-services/chat-completion/function-calling/)
+- [Syntaxe des prompts](https://learn.microsoft.com/semantic-kernel/concepts/prompts/)
+- [Dépôt GitHub microsoft/semantic-kernel](https://github.com/microsoft/semantic-kernel)
+- [Paquet NuGet Microsoft.SemanticKernel](https://www.nuget.org/packages/Microsoft.SemanticKernel)
+- [Paquet NuGet du connecteur Ollama](https://www.nuget.org/packages/Microsoft.SemanticKernel.Connectors.Ollama)
+
 ## 5. C4 niveau 1 — contexte
 
 ```mermaid
@@ -275,9 +371,30 @@ flowchart TB
 `notebookId` : retrieval borné aux sources encore autorisées du vase. La question
 envoyée à l’index est le message courant. Il n’y a pas de réécriture de requête.
 
-## 8. UML
+## 8. Specification Fonctionnelle
 
-### Classes
+### 8.2 Cas utilisation
+
+### 8.3 Digrammes de séquences
+
+1. - Connexion local
+   
+2. Connexion par couriel
+   
+3. Activation de compte
+4. Chat direct
+5. Thematique -Calebasse-vase
+6. Question dans un vase
+7. Import document
+8. STudio
+
+### 8.4 Processus
+
+1. Invitation membre
+2. Ingestion document(embedding)
+3. question rewritting(re ranking)
+
+### Model de Classes
 
 ```mermaid
 classDiagram
@@ -333,12 +450,7 @@ sequenceDiagram
 
 Un tour `system` envoyé par le navigateur est rejeté. Le prompt système est serveur.
 
-### Séquence — chat direct
 
-Le même endpoint, sans `notebookId`, n’interroge pas l’index. Le fil est enregistré dans
-le navigateur.
-
-### Séquence — import
 
 Fichier → signature réelle → texte → découpage du tenant → embedding →
 `documents` + `document_chunks`. Changer le découpage exige une réindexation.

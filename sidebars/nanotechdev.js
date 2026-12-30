@@ -32,6 +32,21 @@ const sidebars = {
               id: 'RamsesRag/pour-le-dirigeant',
               label: '💡 Fonctionnalités et valeur',
             },
+            {
+              type: 'doc',
+              id: 'RamsesRag/glossaire',
+              label: '📖 Glossaire',
+            },
+            {
+              type: 'doc',
+              id: 'RamsesRag/embedding',
+              label: '🧩 Découpage et embeddings',
+            },
+            {
+              type: 'doc',
+              id: 'RamsesRag/retrieval',
+              label: '🔎 Retrieval et stratégies de recherche',
+            },
           ],
         },
         {
