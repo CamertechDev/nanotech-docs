@@ -38,6 +38,8 @@ const config = {
 
   themes: ['@docusaurus/theme-mermaid'],
 
+  clientModules: ['./src/clientModules/d3-transition.js'],
+
   markdown: {
     mermaid: true,
   },

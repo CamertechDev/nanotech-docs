@@ -4,18 +4,11 @@ sidebar_position: 7
 
 # Fonctionnalités et valeur
 
-## Statut : lecture dirigeant — le catalogue n'est pas encore clos
+## Contexte 
 
 Cette page dit **à quoi sert** chaque fonction déjà visible dans RAMSES Enterprise, pour
 quelqu'un qui décide. Le détail technique, y compris **qui configure**, reste sur la page
 liée.
-
-On ne peut pas encore écrire que toutes les fonctionnalités et tous les détails sont
-identifiés. Le catalogue ci-dessous nomme ce qui est visible. Plusieurs détails manquaient
-encore dans les pages liées : instructions de rédaction, plugins ouverts au membre,
-Programmé, bases de données, connexions Google. Les specs et les recettes QA ne sont pas
-toutes alignées sur l'écran (console Admin encore décrite en six sections ; Drive de
-département et ingestion des vues de texte encore en écart).
 
 RAMSES est installé chez le client. Les documents, la fiche mémoire et les tâches restent
 dans son instance. NaNo-IA n'en reçoit pas le contenu.
@@ -40,47 +33,55 @@ dans son instance. NaNo-IA n'en reçoit pas le contenu.
 
 ## Qui configure
 
-Même lecture que `SPEC-SOURCES-DEPARTEMENT.md` (« Qui configure quoi ») et
-`SPEC-CONSOLE-ADMIN.MD` : chaque réglage a un titulaire. Un rôle ne reprend pas le
-réglage d'un autre.
+### Matrice des rôles
 
-| Réglage | Qui le prépare | Qui l'applique | Où |
+| Rôle | Responsabilités | Où | Périmètre |
 |---|---|---|---|
-| Licence, sièges, échéance | Operator (jeton RS256) | Admin : lecture, renouvellement par jeton | `/operator`, puis Paramètres → Contrat |
-| Formats, découpage, racines réseau, hôtes SQL | Support | Admin : rattache au département ou à une fiche | `/plateforme` |
-| Comptes, départements, sessions, politiques | — | Admin du tenant | Paramètres |
-| Application Google / Microsoft | — | Admin | Paramètres → Connexions |
-| Plugins installés | Admin enregistre d'abord Connexions | Admin installe ; membre relie son compte | `/plugins` |
-| Programmé | — | Admin active ou coupe | Paramètres → Programmé |
-| Compétence, mémoire, instructions | — | Le membre, pour lui seul | `/competences`, `/memoire` |
-| Garde-fous GPU (fenêtre, troncature) | Operator | S'appliquent à tout le tenant | Console Operator, Installation |
-| Débit modèle / minute | Installation (variable d'environnement) | Redémarrage | Pas un écran Admin |
+| **Propriétaire** | Administre la console complète : comptes, départements, sessions, politiques, bases, connexions, plugins et Programmé. Rattache aux départements ou aux fiches les racines réseau et hôtes SQL préparés par le Support. | Paramètres, Connexions, Plugins, Programmé | Admin principal du tenant ; nomme les Admins. |
+| **Admin délégué** | Gère les membres et les départements dans son périmètre. | Paramètres | Ne peut pas gérer le Propriétaire ni les autres Admins. Les autres droits Admin sont détaillés dans [Gouvernance](./gouvernance.md). |
+| **Membre** | Gère ses compétences, sa mémoire et ses instructions personnelles ; relie ses propres comptes Gmail, Agenda ou Drive aux plugins installés par l’Admin. | `/competences`, `/memoire`, `/plugins` | Son compte et ses données personnelles. |
+| **Operator NaNo-IA** | Crée le tenant, émet la licence, ouvre un accès temporaire au Support et configure les garde-fous GPU (fenêtre de contexte et troncature). | `/operator`, Console Operator → Installation | Hors du tenant ; les garde-fous GPU s’appliquent à tout le tenant. |
+| **Support NaNo-IA** | Prépare les formats, le découpage, la voix, les racines réseau et les hôtes SQL. | `/plateforme` | Accès temporaire ; ne consulte pas les documents privés et ne gère pas les comptes du tenant. |
 
-## Ce qu'un dirigeant peut retenir
+**Réglage hors rôle applicatif :** le débit modèle par minute se configure dans la
+variable d’environnement de l’installation ; son changement exige un redémarrage. Ce
+n’est pas un réglage de la console Admin.
 
-**Le vase protège la décision.** Une question ponctuelle va au chat direct. Un dossier qui
-doit être retrouvé et cité va dans un vase. La réponse du vase dit d'où vient le passage.
-Si le droit sur un document disparaît, il disparaît aussi des réponses.
+**Licence :** l’Operator l’émet ; l’Admin du tenant consulte le contrat et renouvelle
+la licence avec le jeton fourni. La documentation ne précise pas si ce droit diffère
+entre le Propriétaire et l’Admin délégué.
 
-**La mémoire ne recopie pas les discussions.** Elle retient des faits stables : métier,
-sujet, domaine, projet. Les instructions disent comment rédiger. L'employé les voit, les
-corrige et les retire. Il peut couper la mémoire pour une série de questions, et bloquer
-les données de santé ou de croyance. L'écriture automatique après une réponse n'est pas
-encore branchée.
+## RAMSES en bref : l’essentiel à retenir
 
-**Une tâche n'est pas un chat laissé ouvert.** L'employé la lance une fois. L'écran affiche
-ensuite l'état, puis le texte. Personne d'autre dans l'organisation ne lit cette question.
-Tant que l'exécuteur de l'instance n'est pas démarré, une nouvelle tâche est refusée plutôt
-que laissée indéfiniment en attente.
+Cette carte résume ce qui est livré, les protections importantes et les éléments qui
+restent à venir.
 
-**Une compétence fixe une méthode.** Importer un fichier inconnu passe d'abord par un
-contrôle. Un fichier refusé ne crée aucune ligne.
-
-**La facture n'est pas au jeton.** Le plan compte des sièges. Les plafonds du modèle
-(fenêtre, appels par minute) évitent de saturer la VM. Ils ne sont pas une ligne de
-facture.
-
-**Pas encore livré, donc pas à vendre comme tel.** Bouton **Agent** (« Pas encore
-disponible »). Horaires dans Programmé. Accusé de lecture des politiques bloquantes.
-Scan Drive de département et ingestion réelle des vues de texte : écarts encore ouverts
-dans la recette QA des sources.
+```mermaid
+mindmap
+  root((RAMSES en bref))
+    Réponses vérifiables
+      Question ponctuelle : chat direct
+      Dossier à retrouver : vase et citations
+      Droit retiré : source exclue des réponses
+    Mémoire maîtrisée
+      Faits durables, pas historique des discussions
+      Employé peut consulter, modifier, retirer ou suspendre
+      Données sensibles peuvent être bloquées
+      Écriture automatique pas encore branchée
+    Tâches privées
+      Lancer la question et revenir au résultat
+      Résultat visible par son auteur
+      Sans exécuteur : création refusée, pas d'attente infinie
+    Compétences encadrées
+      Méthode réutilisable
+      Import contrôlé
+      Fichier refusé : rien n'est enregistré
+    Coûts prévisibles
+      Forfait par siège, pas par jeton ou question
+      Plafonds modèle : protection de la VM, pas facturation
+    À venir
+      Bouton Agent non disponible
+      Pas d'horaires enregistrables
+      Accusé des politiques bloquantes non livré
+      Scan Drive de département et ingestion des vues texte à compléter
+```

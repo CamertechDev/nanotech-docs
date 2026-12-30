@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 700" role="img" aria-labelledby="title desc">
-  <title id="title">Architecture d'installation RAMSES RAG</title>
-  <desc id="desc">Le navigateur joint l'entree en HTTPS. install.sh commande Docker sur la VM RAG. Docker charge les images et cree les conteneurs. Les volumes gardent les donnees et le trousseau. L'api appelle le moteur d'inference, ou restent les modeles.</desc>
+  <title id="title">D&#233;ploiement RAMSES RAG &#224; deux machines</title>
+  <desc id="desc">Le navigateur accede a l'entree en HTTPS. Le poste d'installation transfere le paquet offline puis ouvre une session SSH sur la VM RAG. install.sh s'execute sur cette VM. Docker charge les images et cree les conteneurs. Les volumes conservent les donnees et le trousseau. L'API appelle le moteur d'inference, ou se trouvent les modeles.</desc>
   <defs>
     <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#e9f7ff"/>
@@ -63,8 +63,8 @@
     <circle cx="62" cy="254" r="4" fill="#febc2e"/>
     <circle cx="76" cy="254" r="4" fill="#28c840"/>
     <text x="46" y="286" font-family="Consolas, ui-monospace, monospace" font-size="14" fill="#9ee6c4">$</text>
-    <text x="60" y="286" font-family="Consolas, ui-monospace, monospace" font-size="14" fill="#e7eef4">install.sh</text>
-    <text x="46" y="308" font-family="Consolas, ui-monospace, monospace" font-size="12" fill="#8fb4c9">acceptance</text>
+    <text x="60" y="286" font-family="Consolas, ui-monospace, monospace" font-size="14" fill="#e7eef4">ssh VM-RAG</text>
+    <text x="46" y="308" font-family="Consolas, ui-monospace, monospace" font-size="12" fill="#8fb4c9">sudo ./install.sh</text>
   </g>
   <text class="label" x="107" y="354" text-anchor="middle" font-size="15" font-weight="650">Poste installateur</text>
   <g filter="url(#shadow)" transform="translate(62 412)">
@@ -157,7 +157,7 @@
   </g>
   <g class="arrow halo">
     <text x="390" y="100" text-anchor="middle">HTTPS :443</text>
-    <text x="230" y="264" text-anchor="middle">install.sh</text>
+    <text x="230" y="264" text-anchor="middle">SSH</text>
     <text x="168" y="438">docker load</text>
     <text x="412" y="348">charge</text>
     <text x="548" y="266" text-anchor="middle">cr&#233;e</text>

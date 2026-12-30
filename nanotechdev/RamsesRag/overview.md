@@ -2,25 +2,17 @@
 sidebar_position: 1
 ---
 
-# RAMSES RAG — Vue d'ensemble
+# RAMSES RAG 
 
-RAMSES RAG est l'assistant documentaire installé chez le client. Cette section décrit
-l'installation réelle : l'architecture **1. Deux machines** avec GPU, les
-architectures de production **2.1** et **2.2** sans GPU, puis les trois accès
-(installateur, activation Admin, application).
+## Vue d'ensemble
 
-## Deux dépôts, deux rôles
+RAMSES RAG est un assistant documentaire sous forme d'application web, installé chez le client (*on-premise/SaaS*).
 
-| Dépôt | Rôle | Publié |
-|---|---|---|
-| Dépôt privé du produit | Scripts, Compose, Terraform, licence, clés | Non |
-| Ce site (`nanotechdocs.vercel.app`) | Ordre des opérations, décisions, pièges | Oui |
+* **Interface & Backend** : Application web **Blazor** et **Web API**
+* **Données & Vectorisation** : **PostgreSQL** avec l'extension **pgvector**
+* **Orchestration IA** : **Semantic Kernel**
 
-Les scripts restent dans le dépôt privé, dossier `deploy/compose/`. Ce site ne les recopie
-pas : une page Vercel est lisible par toute personne qui a l'adresse. Pour installer, il
-faut le dépôt privé **et** cette procédure.
-
-## Ce qui est en place à cette étape
+## Configurations
 
 - VM Ubuntu 24.04, Docker et Compose v2, pile dans `/opt/nanoia`.
 - Conteneurs : Postgres produit, API, worker, entrée Caddy.
@@ -30,7 +22,7 @@ faut le dépôt privé **et** cette procédure.
 - Application RAMSES : `https://<hôte>/`.
 - Premier Admin du client créé via `https://<hôte>/activation-email`.
 
-## Trois accès, trois rôles
+## Matrice des roles
 
 | Qui | Adresse | Compte |
 |---|---|---|
@@ -41,6 +33,23 @@ faut le dépôt privé **et** cette procédure.
 `demo-admin@nanoia.local` est un compte de développement local. L'installateur Compose ne
 le charge pas. Un échec « Email ou mot de passe incorrect » avec cet identifiant est attendu.
 
+```mermaid
+flowchart LR
+    U[Utilisateurs<br/>Admin / Opérateur / Client] -->|HTTPS<br/>/ /operator /activation-email| C[Caddy<br/>Reverse Proxy]
+
+    subgraph Docker["VM Ubuntu 24.04 — Docker Compose (/opt/nanoia)"]
+        C --> B[Blazor<br/>Interface Web]
+        C --> A[Web API<br/>Semantic Kernel]
+        B --> A
+        A --> W[Worker<br/>Ingestion & Tâches]
+        A --> DB[(PostgreSQL<br/>+ pgvector)]
+        W --> DB
+    end
+
+    A -.->|"INFERENCE_PROFILE=external<br/>(Arch. 1)"| EXT[Moteur d'inférence<br/>externe GPU]
+    A -.->|"INFERENCE_PROFILE=ollama<br/>(Arch. 2.1 / 2.2)"| OLL[Ollama local<br/>même hôte]
+```
+
 ## Pages
 
 | Page | Usage |
@@ -50,7 +59,8 @@ le charge pas. Un échec « Email ou mot de passe incorrect » avec cet identifi
 | `installation.md` | Check-list avant et pendant l'installation, selon l'architecture retenue |
 | `premier-acces.md` | Operator, code d'activation, premier Admin |
 | `exploitation.md` | Commandes du dépôt privé, sauvegarde, pannes déjà vues |
-| `travail-technique.md` | Pipeline RAG : chunking, embeddings, pgvector, reranking, décodage contraint |
+| `specification.md` | Type d’application, stack, solution, patterns, C4, UML, scénarios frontend / ApiRag |
+| `travail-technique.md` | Pipeline RAG livré, streaming, citations, puis axes R&D encore ouverts |
 | `pour-le-dirigeant.md` | Catalogue des fonctions, valeur pour un chef d'entreprise, qui configure |
 | `fonctionnalites.md` | Calebasse, vase, formats, chat, Studio — le détail déjà livré |
 | `competences.md` | Consignes réutilisables : créer, importer, joindre à une tâche. Admin et Membre |

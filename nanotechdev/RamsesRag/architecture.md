@@ -2,18 +2,20 @@
 sidebar_position: 2
 ---
 
-# Architecture d'installation
+# Déployer RAMSES RAG : choisir l’architecture adaptée
 
-Deux architectures de production sont documentées. Toutes les machines ci-dessous sont des machines de production à configurer.
+RAMSES RAG peut être déployé selon deux architectures de production.
 
 | Architecture | Usage | Inférence |
 |---|---|---|
 | **1. Deux machines** | Production B2B, hybride, SaaS | VM d'inférence avec GPU |
 | **2. Une machine** | Production sans GPU | Même hôte que l'application |
 
-L'architecture **1** sépare l'application et le GPU. L'architecture **2** place l'application et les modèles sur le même hôte. Elle a deux variantes sans GPU : **2.1 en ligne** et **2.2 en local**.
+L'architecture **1** sépare l'application du moteur d'inférence.
+L'architecture **2** place l'application et les modèles sur le même hôte. Elle a deux variantes sans GPU : **2.1 en ligne** et **2.2 en local**.
 
-La base produit est toujours PostgreSQL 16 avec pgvector, sur la machine qui porte l'application. Les bases de recette TransQA (PostgreSQL, MySQL, SQL Server) n'appartiennent pas à l'installation. Elles n'existent pas sur une machine de production.
+La base de données du produit (PostgreSQL 16 avec `pgvector`) se trouve sur le même hôte que l'application.
+
 
 ## Index documentaire
 
@@ -26,19 +28,21 @@ Les architectures **1**, **2.1** et **2.2** partagent le même index. Changer de
 | Index | HNSW, similarité cosinus | Recréé si la dimension change avant le premier index |
 | Découpage | `Recursive`, 350 mots, chevauchement 50 | Par tenant, par le Support. Un changement exige une réindexation |
 
+:::note
 Si le corpus mélange l'anglais et le français, le modèle d'embedding et la dimension se choisissent **avant** le premier index. Un changement ensuite exige de vider l'index et de réindexer. Le découpage garde un passage entier dans un extrait. Il ne traduit pas la question. Il ne remplace pas un modèle d'embedding adapté à la langue des questions.
+:::
 
-Le cas « document en anglais, question en français » est l'axe R&D **A8**. Les mesures Hit@5 de cet axe ne sont pas encore consignées. `nomic-embed-text` en 768 dimensions reste le défaut livré. Un modèle multilingue en 768 ou 1024 dimensions n'est pas encore le défaut d'une production.
+Le cas «document en anglais, question en français » est l'axe R&D **A8**. Les mesures Hit@5 de cet axe ne sont pas encore consignées. `nomic-embed-text` en 768 dimensions reste le défaut livré. Un modèle multilingue en 768 ou 1024 dimensions n'est pas encore le défaut d'une production.
 
 Le détail du pipeline est dans `travail-technique.md`.
 
-## 1. Deux machines
+## 1. Architecture à deux machines
 
-La VM RAG sert l'application. Le moteur d'inférence garde les modèles.
+La **VM RAG** sert l'application. Le moteur d'inférence garde les modèles.
 
 ![VM RAG : Docker, images, conteneurs et volumes. Les modèles restent sur le moteur d'inférence.](/img/ramses/architecture-installation.svg)
 
-Même lecture que le schéma Docker classique. Le poste lance `install.sh`, Docker charge les images puis crée les conteneurs. Le navigateur n'atteint que l'entrée, en HTTPS. Postgres monte le volume de données, l'api le trousseau. Le trait pointillé quitte la VM : c'est `INFERENCE_ENDPOINT` vers Ollama, où sont déjà le modèle de chat, le modèle vision et le modèle d'embedding.
+Le poste transfère le paquet offline, puis l'installateur ouvre une session SSH sur la VM RAG et y lance `install.sh` depuis `deploy/compose/`. Docker utilise les images du paquet et crée les conteneurs. Le navigateur n'atteint que l'entrée, en HTTPS. Postgres monte le volume de données ; l'API monte le trousseau. Le trait pointillé quitte la VM : c'est `INFERENCE_ENDPOINT` vers Ollama, où sont déjà le modèle de chat, le modèle vision et le modèle d'embedding.
 
 Pour un client B2B, **deux machines**.
 
@@ -146,7 +150,7 @@ Le labo GCP sépare aussi le code :
 
 Terraform crée la VM, Docker et `/opt/nanoia`. Il ne clone pas le dépôt, n'écrit pas `.env` et ne lance pas `install.sh`. Le nom du projet cloud est le projet de facturation. Il n'est pas le nom de l'application.
 
-## 2. Une machine
+## 2. Architecture à une machine
 
 `INFERENCE_PROFILE=ollama`. L'application, PostgreSQL produit et les poids partagent le même hôte. `./models.sh pull` charge les modèles sur cette machine avant `install.sh`.
 
